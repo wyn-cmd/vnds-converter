@@ -267,6 +267,9 @@ def build_asset_index(asset_dir):
 
 
 def find_asset(index, wanted):
+    # Check for exact match first before normalizing
+    if wanted in index:
+        return index[wanted]
     stem, ext = os.path.splitext(wanted)
     return index.get(re.sub(r"[\s_-]+", "", stem).lower() + ext.lower())
 
