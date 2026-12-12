@@ -346,12 +346,23 @@ def parse_layered_images(paths):
                 continue
             if current is None:
                 continue
+            # Skip comment lines so unindented comments do not end the block.
+            if line.strip().startswith("#"):
+                continue
             if line.strip() and not line.startswith((" ", "\t")):
                 current = None
                 continue
             attribute = re.match(r'^\s+(?:group\s+\w+:|)?\s*attribute\s+([A-Za-z0-9_-]+)\s+"([^"]+)"', line)
             if attribute:
                 layered[current][attribute.group(1)] = attribute.group(2)
+            else:
+                # Match single-quoted paths or attributes with the default keyword.
+                fallback = re.match(
+                    r'^\s+(?:group\s+\w+:|)?\s*attribute\s+([A-Za-z0-9_-]+)\s+(?:default\s+)?(["\'])(.+?)\2',
+                    line,
+                )
+                if fallback:
+                    layered[current][fallback.group(1)] = fallback.group(3)
     return layered
 
 
