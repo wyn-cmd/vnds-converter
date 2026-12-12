@@ -276,6 +276,10 @@ def collect_characters(paths):
 # Find layeredimage declarations, which are sprites built from layers.
 def parse_layered_images(paths):
     layered = {}
+    if not paths:
+        return layered
+    if isinstance(paths, str):
+        paths = [paths]
     for path in paths:
         try:
             with open(path, encoding="utf-8", errors="replace") as handle:
@@ -285,6 +289,11 @@ def parse_layered_images(paths):
         current = None
         for line in lines:
             start = re.match(r"^layeredimage\s+(.+?)\s*:\s*$", line)
+            if start is None:
+                # Retry after stripping any trailing comment from the header.
+                start = re.match(
+                    r"^layeredimage\s+(.+?)\s*:\s*$", strip_comment(line)
+                )
             if start:
                 current = start.group(1).strip()
                 layered.setdefault(current, {})
@@ -297,6 +306,18 @@ def parse_layered_images(paths):
             attribute = re.match(r'^\s+(?:group\s+\w+:|)?\s*attribute\s+([A-Za-z0-9_-]+)\s+"([^"]+)"', line)
             if attribute:
                 layered[current][attribute.group(1)] = attribute.group(2)
+            else:
+                # Match single-quoted attributes or quoted always layers.
+                single_attr = re.match(
+                    r"^\s+(?:group\s+\w+:|)?\s*attribute\s+([A-Za-z0-9_-]+)\s+'([^']+)'",
+                    line,
+                )
+                if single_attr:
+                    layered[current][single_attr.group(1)] = single_attr.group(2)
+                else:
+                    always = re.match(r'^\s+always\s+(["\'])(.+?)\1', line)
+                    if always:
+                        layered[current]["always"] = always.group(2)
     return layered
 
 
