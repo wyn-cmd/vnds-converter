@@ -230,6 +230,7 @@ def build_asset_index(asset_dir):
     if not asset_dir or not os.path.isdir(asset_dir):
         return index
     for dirpath, _, filenames in os.walk(asset_dir):
+        filenames.sort()
         for name in filenames:
             if name.startswith("._"):
                 continue
