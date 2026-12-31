@@ -732,6 +732,9 @@ class Converter:
 
     def sprite(self, node):
         text = node.text
+        if not (text.startswith("show ") or text.startswith("hide ")):
+            self.report["unrecognized_sprite"] += 1
+            return
         verb = "show" if text.startswith("show ") else "hide"
         rest = text[len(verb) + 1:]
         rest, transform_block = split_transform_block(rest)
